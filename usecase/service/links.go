@@ -42,6 +42,7 @@ func (l *Links) getStatus(links model.Links) []usecase.StatusResp {
 	poolSize := 50
 	statusesChan := make(chan usecase.StatusResp)
 	linksChan := make(chan string, poolSize)
+	defer close(linksChan)
 	statuses := make([]usecase.StatusResp, len(links.Links))
 
 	for i := 0; i < poolSize; i++ {
