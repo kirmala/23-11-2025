@@ -19,7 +19,20 @@ type Links struct {
 	path    string
 }
 
+func ensure(path string) error {
+	_, err := os.Stat(path)
+	if os.IsNotExist(err) {
+		f, err := os.Create(path)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+	}
+	return nil
+}
+
 func NewLinks(path string) (*Links, error) {
+	ensure(path)
 	newLinksRepo := Links{storage: map[int64]model.Links{}, mu: &sync.RWMutex{}, path: path}
 
 	file, err := os.Open(newLinksRepo.path)

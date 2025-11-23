@@ -33,7 +33,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	linksCache := ramCache.NewLinks(5 * time.Minute)
+	linksCache := ramCache.NewLinks(30 * time.Second)
 	linksService := service.NewLinks(linksRepo, linksCache)
 	linksHandler := httpSrv.NewLinks(linksService)
 
