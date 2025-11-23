@@ -63,11 +63,21 @@ func (l *Links) getStatus(links model.Links) []usecase.StatusResp {
 }
 
 func (l *Links) Create(links model.Links) (int64, []usecase.StatusResp, error) {
-	num, err := l.Repo.Create(links)
+	uniqueLinks := model.Links{Num: links.Num, Links: make([]string, 0)}
+
+	linkExists := make(map[string]bool, 0)
+	for _, link := range links.Links {
+		if !linkExists[link] {
+			uniqueLinks.Links = append(uniqueLinks.Links, link)
+			linkExists[link] = true
+		}
+	}
+
+	num, err := l.Repo.Create(uniqueLinks)
 	if err != nil {
 		return 0, nil, fmt.Errorf("adding links to repo: %w", err)
 	}
-	statuses := l.getStatus(links)
+	statuses := l.getStatus(uniqueLinks)
 
 	return num, statuses, nil
 }
