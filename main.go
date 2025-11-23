@@ -9,18 +9,20 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	httpSrv "github.com/kirmala/23-11-2025/api/http"
 	pkgHTTP "github.com/kirmala/23-11-2025/pkg/http"
-	"github.com/kirmala/23-11-2025/repository/jsonAndRam"
+	ramCache "github.com/kirmala/23-11-2025/repository/cache/ram"
+	"github.com/kirmala/23-11-2025/repository/json_and_ram"
 	"github.com/kirmala/23-11-2025/usecase/service"
 )
 
 var httpHost = flag.String("httphost", "0.0.0.0", "this is http server host")
 var httpPort = flag.String("httpport", "8080", "this is http server port")
 
-var repoFilepath = flag.String("repopath", "./repository/jsonAndRam/links.json", "this is filepath for repository json")
+var repoFilepath = flag.String("repopath", "./repository/json_and_ram/links.json", "this is filepath for repository json")
 
 func main() {
 	flag.Parse()
@@ -31,7 +33,8 @@ func main() {
 		log.Fatal(err)
 	}
 
-	linksService := service.NewLinks(linksRepo)
+	linksCache := ramCache.NewLinks(5 * time.Minute)
+	linksService := service.NewLinks(linksRepo, linksCache)
 	linksHandler := httpSrv.NewLinks(linksService)
 
 	r := chi.NewRouter()

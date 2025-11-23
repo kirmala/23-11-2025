@@ -10,31 +10,40 @@ import (
 	"github.com/jung-kurt/gofpdf"
 	"github.com/kirmala/23-11-2025/model"
 	"github.com/kirmala/23-11-2025/repository"
+	"github.com/kirmala/23-11-2025/repository/cache"
 	"github.com/kirmala/23-11-2025/usecase"
 )
 
 type Links struct {
 	Repo   repository.Links
 	Client http.Client
+	Cache  cache.Links
 }
 
-func NewLinks(repo repository.Links) *Links {
-	return &Links{Repo: repo, Client: http.Client{Timeout: 3 * time.Second}}
+func NewLinks(repo repository.Links, cache cache.Links) *Links {
+	return &Links{Repo: repo, Client: http.Client{Timeout: 3 * time.Second}, Cache: cache}
 }
 
 func (l Links) getStatusWorker(links chan string, statuses chan usecase.StatusResp) {
 	for link := range links {
+		cachedStatus, ok := l.Cache.Get(link)
+		if ok {
+			statuses <- usecase.StatusResp{Link: link, Status: cachedStatus}
+		}
 		resp, err := l.Client.Get(fmt.Sprintf("http://%s", link))
 		if err != nil {
 			statuses <- usecase.StatusResp{Link: link, Status: usecase.NotAvailable}
+			l.Cache.Set(link, usecase.NotAvailable)
 			return
 		}
 		defer resp.Body.Close()
 		if resp.StatusCode < 200 && resp.StatusCode >= 400 {
 			statuses <- usecase.StatusResp{Link: link, Status: usecase.NotAvailable}
+			l.Cache.Set(link, usecase.NotAvailable)
 			return
 		}
 		statuses <- usecase.StatusResp{Link: link, Status: usecase.Available}
+		l.Cache.Set(link, usecase.Available)
 	}
 }
 
@@ -42,7 +51,6 @@ func (l *Links) getStatus(links model.Links) []usecase.StatusResp {
 	poolSize := 50
 	statusesChan := make(chan usecase.StatusResp)
 	linksChan := make(chan string, poolSize)
-	defer close(linksChan)
 	statuses := make([]usecase.StatusResp, len(links.Links))
 
 	for i := 0; i < poolSize; i++ {

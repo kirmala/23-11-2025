@@ -53,7 +53,7 @@ func (l *Links) GetPDFHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (l *Links) WithLinksHandlers(r chi.Router) {
-	r.Route("/links/", func(r chi.Router) {
+	r.Route("/links", func(r chi.Router) {
 		r.Post("/", l.PostHandler)
 		r.Post("/pdf", l.GetPDFHandler)
 	})
